@@ -27,6 +27,8 @@ RUN apt-get update -qq && \
     xz-utils \
     tk-dev \
     libffi-dev \
+    libevent-dev \
+    libhwloc-dev \
     liblzma-dev \
     libreadline-dev \
     python3-dev \
@@ -36,20 +38,45 @@ RUN apt-get update -qq && \
     htop && \
     rm -rf /var/lib/apt/lists/*
 
-ARG MPICH_VERSION=3.3.2
-ARG MPICH_PATH=/usr/local
-RUN wget -q https://www.mpich.org/static/downloads/${MPICH_VERSION}/mpich-${MPICH_VERSION}.tar.gz && \
-    tar -xzf mpich-${MPICH_VERSION}.tar.gz && \
-    cd mpich-${MPICH_VERSION} && \
+# CUDA-aware Open MPI, without the Slingshot stack (libfabric/cxi, xpmem, gdrcopy): the MPI
+# tests run on a single node, launched with the container's own mpiexec, so the shared-memory
+# transport is enough.
+# CUDA support lives in run-time loadable components (accelerator-cuda, btl-smcuda, ...),
+# so libmpi does not depend on the CUDA driver, which is not available at image build time
+# (the driver stubs are only used to build those components).
+ARG OMPI_VERSION=5.0.10
+ARG MPI_PATH=/usr/local
+RUN set -eux; \
+    curl -fsSL "https://download.open-mpi.org/release/open-mpi/v${OMPI_VERSION%.*}/openmpi-${OMPI_VERSION}.tar.gz" -o /tmp/ompi.tar.gz; \
+    tar -C /tmp -xzf /tmp/ompi.tar.gz; \
+    cd "/tmp/openmpi-${OMPI_VERSION}"; \
     ./configure \
-    --disable-fortran \
-    --prefix=$MPICH_PATH && \
-    make install -j32 && \
-    rm -rf /root/mpich-${MPICH_VERSION}.tar.gz /root/mpich-${MPICH_VERSION}
-RUN echo "${MPICH_PATH}/lib" >> /etc/ld.so.conf.d/cscs.conf && ldconfig
+      --prefix=${MPI_PATH} \
+      --disable-mpi-fortran \
+      --with-libevent=external \
+      --with-hwloc=external \
+      --with-pmix=internal \
+      --with-prrte=internal \
+      --with-cuda=/usr/local/cuda \
+      --with-cuda-libdir=/usr/local/cuda/lib64/stubs; \
+    make -j"$(nproc)" install; \
+    cd /; \
+    rm -rf "/tmp/openmpi-${OMPI_VERSION}" /tmp/ompi.tar.gz; \
+    ldconfig; \
+    # fail the image build if the CUDA component was not built (it is only loadable on
+    # GPU nodes, so the run-time check with ompi_info is done in the test job)
+    test -f ${MPI_PATH}/lib/openmpi/mca_accelerator_cuda.so; \
+    # libmpi must not depend on driver libraries that only exist as stubs at build time
+    if readelf -d ${MPI_PATH}/lib/libmpi.so | grep -E 'libcuda|libnvidia-ml'; then \
+      echo "libmpi depends on NVIDIA driver libraries" >&2; exit 1; \
+    fi; \
+    ompi_info --version
 
-ENV CXX=${MPICH_PATH}/bin/mpicxx
-ENV CC=${MPICH_PATH}/bin/mpicc
+ENV NVIDIA_VISIBLE_DEVICES=all
+ENV NVIDIA_DRIVER_CAPABILITIES=compute,utility
+
+ENV CXX=${MPI_PATH}/bin/mpicxx
+ENV CC=${MPI_PATH}/bin/mpicc
 
 ENV CUDA_HOME /usr/local/cuda
 ENV CUDA_ARCH=${CUDA_ARCH}
