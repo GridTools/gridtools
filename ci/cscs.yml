@@ -71,6 +71,8 @@ test_aarch64_mpi:
   script:
   # fail early if Open MPI's CUDA support is not usable on the GPU node
   - ompi_info --parsable --all | grep 'mpi_built_with_cuda_support:value:true'
+  # show the GPU used by each rank (logged by tests/src/mpi_test_driver.cpp)
+  - cd /build && ctest -R '^test_distributed_boundaries_gpu$' -V | grep '\[mpi_test_driver\]'
   - cd /build && ctest -L mpi --output-on-failure
   variables:
     # a single Slurm task runs ctest, each MPI test is launched with `mpiexec -n 4`
