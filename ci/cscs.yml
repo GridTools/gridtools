@@ -26,7 +26,7 @@ stages:
     DOCKERFILE: ci/base.Dockerfile
     # change to 'always' if you want to rebuild, even if target tag exists already (if-not-exists is the default, i.e. we could also skip the variable)
     CSCS_REBUILD_POLICY: if-not-exists
-    DOCKER_BUILD_ARGS: '["CUDA_VERSION=$CUDA_VERSION", "UBUNTU_VERSION=$UBUNTU_VERSION"]'
+    DOCKER_BUILD_ARGS: '["CUDA_VERSION=$CUDA_VERSION", "CUDA_ARCH=$CUDA_ARCH", "UBUNTU_VERSION=$UBUNTU_VERSION"]'
 build_baseimage_aarch64:
   extends: [.container-builder-cscs-gh200, .build_baseimage]
   variables:
@@ -69,10 +69,9 @@ test_aarch64:
 test_aarch64_mpi:
   extends: [.container-runner-daint-gh200, .test_helper]
   script:
-  # fail early if Open MPI's CUDA support is not usable on the GPU node
-  - ompi_info --parsable --all | grep 'mpi_built_with_cuda_support:value:true'
-  # show the GPU used by each rank (logged by tests/src/mpi_test_driver.cpp)
-  - cd /build && ctest -R '^test_distributed_boundaries_gpu$' -V | grep '\[mpi_test_driver\]'
+  # fail early if Open MPI's CUDA support is not usable on the GPU node (run-time check: the
+  # CUDA accelerator component must be loadable, which needs the CUDA driver)
+  - mpicc /gridtools/ci/check_mpi_cuda.c -o /tmp/check_mpi_cuda && mpiexec -n 1 /tmp/check_mpi_cuda
   - cd /build && ctest -L mpi --output-on-failure
   variables:
     # a single Slurm task runs ctest, each MPI test is launched with `mpiexec -n 4`
@@ -88,3 +87,6 @@ test_aarch64_mpi:
     PRTE_MCA_ras: ^slurm
     PRTE_MCA_plm: ^slurm
     PRTE_MCA_hwloc_default_binding_policy: none
+    # without a Slurm allocation, the slots are the cores in the task's cpuset, which may be
+    # fewer than the 4 ranks: allow oversubscription
+    PRTE_MCA_rmaps_default_mapping_policy: ":oversubscribe"

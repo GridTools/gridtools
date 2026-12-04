@@ -45,9 +45,12 @@ RUN apt-get update -qq && \
 # so libmpi does not depend on the CUDA driver, which is not available at image build time
 # (the driver stubs are only used to build those components).
 ARG OMPI_VERSION=5.0.10
+# SHA-256 published on https://www.open-mpi.org/software/ompi/v5.0/ (update with OMPI_VERSION)
+ARG OMPI_SHA256=5692cc80554a7117c99eaa725d35100edd8bbf73423a5e265ff867979192df7d
 ARG MPI_PATH=/usr/local
 RUN set -eux; \
     curl -fsSL "https://download.open-mpi.org/release/open-mpi/v${OMPI_VERSION%.*}/openmpi-${OMPI_VERSION}.tar.gz" -o /tmp/ompi.tar.gz; \
+    echo "${OMPI_SHA256}  /tmp/ompi.tar.gz" | sha256sum -c -; \
     tar -C /tmp -xzf /tmp/ompi.tar.gz; \
     cd "/tmp/openmpi-${OMPI_VERSION}"; \
     ./configure \
@@ -64,7 +67,7 @@ RUN set -eux; \
     rm -rf "/tmp/openmpi-${OMPI_VERSION}" /tmp/ompi.tar.gz; \
     ldconfig; \
     # fail the image build if the CUDA component was not built (it is only loadable on
-    # GPU nodes, so the run-time check with ompi_info is done in the test job)
+    # GPU nodes, so the run-time check with ci/check_mpi_cuda.c is done in the test job)
     test -f ${MPI_PATH}/lib/openmpi/mca_accelerator_cuda.so; \
     # libmpi must not depend on driver libraries that only exist as stubs at build time
     if readelf -d ${MPI_PATH}/lib/libmpi.so | grep -E 'libcuda|libnvidia-ml'; then \
@@ -79,4 +82,5 @@ ENV CXX=${MPI_PATH}/bin/mpicxx
 ENV CC=${MPI_PATH}/bin/mpicc
 
 ENV CUDA_HOME /usr/local/cuda
+ARG CUDA_ARCH
 ENV CUDA_ARCH=${CUDA_ARCH}

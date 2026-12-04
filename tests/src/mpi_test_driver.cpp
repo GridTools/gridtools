@@ -40,10 +40,20 @@ namespace {
     }
 
     int dev_device_count() {
-        if (auto *str = std::getenv("NUM_GPU_DEVICES"))
-            return std::atoi(str);
         int res;
+        if (auto *str = std::getenv("NUM_GPU_DEVICES")) {
+            res = std::atoi(str);
+            if (res <= 0) {
+                std::fprintf(stderr, "[mpi_test_driver] invalid NUM_GPU_DEVICES=\"%s\"\n", str);
+                std::abort();
+            }
+            return res;
+        }
         GT_CUDA_CHECK(cudaGetDeviceCount(&res));
+        if (res <= 0) {
+            std::fprintf(stderr, "[mpi_test_driver] no GPU devices found\n");
+            std::abort();
+        }
         return res;
     }
 } // namespace
@@ -77,9 +87,9 @@ int main(int argc, char **argv) {
             var ? var : "unset",
             device,
             count,
-            prop.pciDomainID,
-            prop.pciBusID,
-            prop.pciDeviceID);
+            static_cast<unsigned>(prop.pciDomainID),
+            static_cast<unsigned>(prop.pciBusID),
+            static_cast<unsigned>(prop.pciDeviceID));
     }
 #endif
 

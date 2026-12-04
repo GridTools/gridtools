@@ -12,8 +12,8 @@ on:
 jobs:
   build:
     # TODO: go back to ubuntu-latest once the gridtools-base images are rebuilt on a newer
-    # Ubuntu. On ubuntu-latest (26.04) setup-python uses the runner's preinstalled Python
-    # (3.11), built for 26.04, whose ssl module does not work inside the older container.
+    # Ubuntu. On ubuntu-latest (26.04) setup-python uses the runner's preinstalled Pythons,
+    # built for 26.04, whose ssl module does not work inside the older container.
     runs-on: ubuntu-24.04
     container: ghcr.io/gridtools/gridtools-base:${{ matrix.compiler }}
     strategy:
