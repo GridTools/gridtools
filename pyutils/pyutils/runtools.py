@@ -48,8 +48,7 @@ def run(command, log_output=None, **kwargs):
     log.info("Invoking", " ".join(f'"{c}"' for c in command))
     start = time.time()
 
-    loop = asyncio.get_event_loop()
-    output = loop.run_until_complete(_run_async(command, log_output, **kwargs))
+    output = asyncio.run(_run_async(command, log_output, **kwargs))
 
     end = time.time()
     log.info(f"{command[0]} finished in {end - start:.2f}s")
