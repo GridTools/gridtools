@@ -1,21 +1,52 @@
+# TEMPORARY: manual dispatch only while GitHub Actions is saturated. Revert this file to restore automatic runs.
 name: CMake-config
 
 on:
-  push:
-    branches: [ master ]
-  pull_request:
-    branches: [ master ]
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: PR number, tested as refs/pull/<pr>/merge
+        required: true
+        type: number
+      clang:
+        description: JSON list of clang versions ('[]' skips the job)
+        default: '["12", "16", "17", "18"]'
+      clang_cuda:
+        description: JSON list of clang versions for clang + CUDA 12.5 ('[]' skips the job)
+        default: '["17"]'
+      gcc:
+        description: JSON list of gcc versions ('[]' skips the job)
+        default: '["8", "11", "12", "13"]'
+      gcc_nvcc:
+        description: JSON list of gcc/CUDA pairs ('[]' skips the job)
+        default: '[{"gcc_version": "10", "cuda_version": "11.8"}, {"gcc_version": "10", "cuda_version": "12.0"}, {"gcc_version": "10", "cuda_version": "12.2"}, {"gcc_version": "11", "cuda_version": "12.0"}, {"gcc_version": "12", "cuda_version": "12.0"}, {"gcc_version": "12", "cuda_version": "12.2"}]'
+      hip:
+        description: JSON list of ROCm versions ('[]' skips the job)
+        default: '["rocm-6.2.2"]'
+
+run-name: "CMake-config PR #${{ inputs.pr }} clang=${{ inputs.clang }} clang_cuda=${{ inputs.clang_cuda }} gcc=${{ inputs.gcc }} gcc_nvcc=${{ inputs.gcc_nvcc }} hip=${{ inputs.hip }}"
+
+concurrency:
+  group: ${{ github.workflow }}-pr-${{ inputs.pr }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
 
 jobs:
   clang:
+    if: inputs.clang != '[]'
     runs-on: ubuntu-latest
     container: ghcr.io/gridtools/gridtools-base:clang-${{ matrix.version }}
     strategy:
         matrix:
-            version: [9, 10]
+            version: ${{ fromJSON(inputs.clang) }}
             cuda-mode: [AUTO, Clang-CUDA, NVCC-CUDA]
     steps:
     - uses: actions/checkout@v2
+      with:
+        ref: refs/pull/${{ inputs.pr }}/merge
+        persist-credentials: false
     - name: CMake version
       run: |
         cmake --version
@@ -37,14 +68,19 @@ jobs:
         fi
 
   clang-cuda:
+    if: inputs.clang_cuda != '[]'
     runs-on: ubuntu-latest
-    container: ghcr.io/gridtools/gridtools-base:clang-${{ matrix.version }}-cuda-11
+    container: ghcr.io/gridtools/gridtools-base:clang-${{ matrix.clang_version }}-cuda-${{ matrix.cuda_version }}
     strategy:
         matrix:
-            version: [11, 12]
+            clang_version: ${{ fromJSON(inputs.clang_cuda) }}
+            cuda_version: [12.5]
             cuda-mode: [AUTO, Clang-CUDA, NVCC-CUDA]
     steps:
     - uses: actions/checkout@v2
+      with:
+        ref: refs/pull/${{ inputs.pr }}/merge
+        persist-credentials: false
     - name: CMake version
       run: |
         cmake --version
@@ -58,13 +94,17 @@ jobs:
         && grep "GPU mode: $expected_mode" out.log > /dev/null
 
   gcc:
+    if: inputs.gcc != '[]'
     runs-on: ubuntu-latest
     container: ghcr.io/gridtools/gridtools-base:gcc-${{ matrix.version }}
     strategy:
         matrix:
-            version: [8, 9, 10, 11]
+            version: ${{ fromJSON(inputs.gcc) }}
     steps:
     - uses: actions/checkout@v2
+      with:
+        ref: refs/pull/${{ inputs.pr }}/merge
+        persist-credentials: false
     - name: CMake version
       run: |
         cmake --version
@@ -77,10 +117,17 @@ jobs:
         && grep "GPU mode: NOTFOUND" out.log > /dev/null
 
   gcc-nvcc:
+    if: inputs.gcc_nvcc != '[]'
     runs-on: ubuntu-latest
-    container: ghcr.io/gridtools/gridtools-base:gcc-10-cuda-11
+    container: ghcr.io/gridtools/gridtools-base:gcc-${{ matrix.gcc_version }}-cuda-${{ matrix.cuda_version }}
+    strategy:
+        matrix:
+            include: ${{ fromJSON(inputs.gcc_nvcc) }}
     steps:
     - uses: actions/checkout@v2
+      with:
+        ref: refs/pull/${{ inputs.pr }}/merge
+        persist-credentials: false
     - name: CMake version
       run: |
         cmake --version
@@ -90,3 +137,26 @@ jobs:
         && cmake .. > out.log
         && cat out.log
         && grep "GPU mode: NVCC-CUDA" out.log > /dev/null
+
+  hip:
+    if: inputs.hip != '[]'
+    runs-on: ubuntu-latest
+    container: ghcr.io/gridtools/gridtools-base:base-${{ matrix.rocm_version }}
+    strategy:
+        matrix:
+            rocm_version: ${{ fromJSON(inputs.hip) }}
+            cuda-mode: [AUTO, HIP]
+    steps:
+    - uses: actions/checkout@v2
+      with:
+        ref: refs/pull/${{ inputs.pr }}/merge
+        persist-credentials: false
+    - name: CMake version
+      run: |
+        cmake --version
+    - name: CMake configure expect success
+      run: >
+        mkdir build && cd build
+        && cmake .. -DGT_CLANG_CUDA_MODE=${{ matrix.cuda-mode }} > out.log
+        && cat out.log
+        && grep "GPU mode: HIPCC-AMD" out.log > /dev/null

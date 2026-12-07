@@ -8,6 +8,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  */
 #pragma once
+#include <cassert>
 
 #if __has_include(<version>)
 #include <version>
@@ -28,6 +29,30 @@ namespace gridtools {
 #ifdef __HIP_DEVICE_COMPILE__
 #define GT_CUDA_ARCH 1
 #endif
+#endif
+
+#if defined(__NVCC__) && defined(__CUDA_ARCH__) && \
+    (__CUDACC_VER_MAJOR__ == 11 && __CUDACC_VER_MINOR__ >= 2 || __CUDACC_VER_MAJOR__ > 11)
+#define GT_ASSUME(x) __builtin_assume(x)
+#endif
+#if !defined(GT_ASSUME) && defined(__has_builtin)
+#if __has_builtin(__builtin_assume)
+#define GT_ASSUME(x) __builtin_assume(x)
+#endif
+#if !defined(GT_ASSUME) && defined(__cpp_attributes)
+#if __has_cpp_attribute(assume)
+#define GT_ASSUME(x) [[assume(x)]]
+#endif
+#endif
+#endif
+#ifndef GT_ASSUME
+#define GT_ASSUME(x)
+#endif
+
+#ifdef NDEBUG
+#define GT_PROMISE(x) GT_ASSUME(x)
+#else
+#define GT_PROMISE(x) assert(x)
 #endif
 
 #ifdef __cpp_consteval
@@ -56,8 +81,9 @@ namespace gridtools {
 #define GT_NVCC_DIAG_POP_SUPPRESS(x)
 #endif
 
-#if defined(__NVCC__) && (__CUDACC_VER_MAJOR__ == 12 && __CUDACC_VER_MINOR__ >= 1 && __CUDACC_VER_MINOR__ <= 3)
-// enables workaround for CTAD/constexpr issues in CUDA 12.1, 12.2, 12.3 (https://github.com/GridTools/gridtools/issues/1766)
+#if defined(__NVCC__) && (__CUDACC_VER_MAJOR__ == 12 && __CUDACC_VER_MINOR__ >= 1 && __CUDACC_VER_MINOR__ <= 4)
+// enables workaround for CTAD/constexpr issues in CUDA 12.1, 12.2, 12.3, 12.4
+// (https://github.com/GridTools/gridtools/issues/1766)
 #define GT_NVCC_WORKAROUND_1766 1
 #else
 #define GT_NVCC_WORKAROUND_1766 0

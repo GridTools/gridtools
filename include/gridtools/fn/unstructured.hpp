@@ -11,10 +11,11 @@
 
 #include <functional>
 
+#include "../common/const_ptr_deref.hpp"
+#include "../common/defs.hpp"
 #include "../common/hymap.hpp"
 #include "../meta/logical.hpp"
 #include "../sid/concept.hpp"
-#include "../stencil/positional.hpp"
 #include "./common_interface.hpp"
 #include "./executor.hpp"
 #include "./neighbor_table.hpp"
@@ -26,7 +27,6 @@ namespace gridtools::fn {
     } // namespace unstructured::dim
 
     namespace unstructured_impl_ {
-        using gridtools::stencil::positional;
         namespace dim = unstructured::dim;
 
         template <class Tables, class Sizes>
@@ -69,16 +69,17 @@ namespace gridtools::fn {
             int m_index;
         };
 
+        /// gnu::pure attribute is necessary to enable __builtin_assume() optimization with Clang
         template <class Tag, class Ptr, class Strides, class Domain>
-        GT_FUNCTION constexpr bool can_deref(iterator<Tag, Ptr, Strides, Domain> const &it) {
+        [[gnu::pure]] GT_FUNCTION constexpr bool can_deref(iterator<Tag, Ptr, Strides, Domain> const &it) {
             return it.m_index != -1;
         }
 
         template <class Tag, class Ptr, class Strides, class Domain>
         GT_FUNCTION constexpr auto deref(iterator<Tag, Ptr, Strides, Domain> const &it) {
-            assert(can_deref(it));
+            GT_PROMISE(can_deref(it));
             decltype(auto) stride = host_device::at_key<Tag>(sid::get_stride<dim::horizontal>(it.m_strides));
-            return *sid::shifted(it.m_ptr, stride, it.m_index);
+            return const_ptr_deref(sid::shifted(it.m_ptr, stride, it.m_index));
         }
 
         template <class Tag, class Ptr, class Strides, class Domain, class Conn, class Offset>
@@ -142,13 +143,13 @@ namespace gridtools::fn {
             Domain m_domain;
             TmpAllocator m_allocator;
 
-            static constexpr auto index = positional<dim::horizontal>();
+            static constexpr auto horizontal_index = index(dim::horizontal{});
 
             auto stencil_executor() const {
                 return [&] {
                     return make_stencil_executor<1>(
                         m_backend, m_domain.m_sizes, m_domain.m_offsets, make_iterator(m_domain.without_offsets()))
-                        .arg(index); // the horizontal index is passed as the first argument
+                        .arg(horizontal_index); // the horizontal index is passed as the first argument
                 };
             }
 
@@ -157,7 +158,7 @@ namespace gridtools::fn {
                 return [&] {
                     return make_vertical_executor<Vertical, 1>(
                         m_backend, m_domain.m_sizes, m_domain.m_offsets, make_iterator(m_domain.without_offsets()))
-                        .arg(index); // the horizontal index is passed as the first argument
+                        .arg(horizontal_index); // the horizontal index is passed as the first argument
                 };
             }
         };

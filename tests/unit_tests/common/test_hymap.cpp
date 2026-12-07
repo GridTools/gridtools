@@ -10,6 +10,7 @@
 
 #include <gridtools/common/hymap.hpp>
 
+#include <array>
 #include <tuple>
 #include <type_traits>
 
@@ -104,6 +105,14 @@ namespace gridtools {
             EXPECT_EQ(5.3, at_key<b>(testee));
 
             EXPECT_EQ(42, at_key<a>(hymap::keys<a>::values(42)));
+        }
+
+        TEST(deduction, copy) {
+            hymap::keys<a, b>::values<int, double> src{42, 5.3};
+            auto testee = hymap::keys<a, b>::values(src);
+            static_assert(std::is_same_v<decltype(testee), hymap::keys<a, b>::values<int, double>>);
+            EXPECT_EQ(42, at_key<a>(testee));
+            EXPECT_EQ(5.3, at_key<b>(testee));
         }
 #if defined(__clang__) || defined(__GNUC__) && __GNUC__ > 8
         TEST(deduction, empty) { hymap::keys<>::values(); }
@@ -214,9 +223,31 @@ namespace gridtools {
             EXPECT_EQ(42, at_key<a>(testee));
         }
 
+        TEST(construction, nested_braces) {
+            hymap::keys<a, b>::values<std::array<int, 2>, int> testee{{1, 2}, 3};
+            EXPECT_EQ(1, at_key<a>(testee)[0]);
+            EXPECT_EQ(2, at_key<a>(testee)[1]);
+            EXPECT_EQ(3, at_key<b>(testee));
+        }
+
+        static_assert(std::is_assignable_v<hymap::keys<a>::values<double> &, hymap::keys<a>::values<int> const &>);
+        static_assert(!std::is_assignable_v<hymap::keys<a>::values<int *> &, hymap::keys<a>::values<double> const &>);
+
         TEST(assignment, smoke) {
             hymap::keys<a, b>::values<double, double> testee;
             auto src = hymap::keys<b, a, c>::make_values(88, 3.5, 16);
+            testee = src;
+            EXPECT_EQ(3.5, at_key<a>(testee));
+            EXPECT_EQ(88, at_key<b>(testee));
+        }
+
+        TEST(assignment, references) {
+            double testee_a = 0.;
+            double testee_b = 0.;
+            hymap::keys<a, b>::values<double &, double &> testee{testee_a, testee_b};
+            double src_a = 3.5;
+            double src_b = 88;
+            hymap::keys<a, b>::values<double &, double &> src{src_a, src_b};
             testee = src;
             EXPECT_EQ(3.5, at_key<a>(testee));
             EXPECT_EQ(88, at_key<b>(testee));

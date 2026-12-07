@@ -11,8 +11,8 @@
 #   the environment from which GridTools was installed is irrelevant for the installation.
 #   Therefore, we use the same macro to setup CMake targets in the main CMakeLists.txt (this file) and in the
 #   GridToolsConfig.cmake of an installation (see cmake/public/gridtools_setup_target.cmake)
-cmake_minimum_required(VERSION 3.18.1)
-cmake_policy(VERSION 3.18.1)
+cmake_minimum_required(VERSION 3.21.0)
+cmake_policy(VERSION 3.21.0)
 
 file(STRINGS "version.txt" __GT_VERSION)
 project(GridTools VERSION ${__GT_VERSION} LANGUAGES CXX)
@@ -29,12 +29,13 @@ list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_LIST_DIR}/cmake/public" "${CMAKE_
 set(CMAKE_EXPORT_NO_PACKAGE_REGISTRY ON CACHE BOOL "")
 mark_as_advanced(CMAKE_EXPORT_NO_PACKAGE_REGISTRY)
 
-# User setting GT_CLANG_CUDA_MODE: decide if Clang-CUDA or NVCC
-if(CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
+# User setting GT_CLANG_CUDA_MODE: decide if Clang-CUDA, NVCC or HIP
+# TODO(havogt): rename variable to GT_CLANG_MODE in backwards compatible way
+if(CMAKE_CXX_COMPILER_ID STREQUAL "Clang" OR CMAKE_CXX_COMPILER_ID STREQUAL "CrayClang")
     set(GT_CLANG_CUDA_MODE "AUTO" CACHE STRING
-        "AUTO, Clang-CUDA or NVCC-CUDA; \
-        AUTO = Use NVCC if language CUDA is enabled, else prefer Clang-CUDA.")
-    set_property(CACHE GT_CLANG_CUDA_MODE PROPERTY STRINGS "AUTO;Clang-CUDA;NVCC-CUDA")
+        "AUTO, Clang-CUDA, NVCC-CUDA or HIP; \
+AUTO = Use NVCC if language CUDA is enabled, else prefer Clang-CUDA, else prefer HIP.")
+    set_property(CACHE GT_CLANG_CUDA_MODE PROPERTY STRINGS "AUTO;Clang-CUDA;NVCC-CUDA;HIP")
 endif()
 
 # User setting GT_INSTALL_EXAMPLES:
@@ -55,15 +56,11 @@ else()
     endif()
 endif()
 
-set(REQUIRED_BOOST_VERSION 1.65.1)
-find_package(Boost ${REQUIRED_BOOST_VERSION} REQUIRED)
-
 # setup main gridtools target
 add_library(gridtools INTERFACE)
 add_library(GridTools::gridtools ALIAS gridtools)
 target_compile_features(gridtools INTERFACE cxx_std_17)
-target_link_libraries(gridtools INTERFACE Boost::boost)
-target_compile_definitions(gridtools INTERFACE $<$<COMPILE_LANGUAGE:CUDA>:BOOST_PP_VARIADICS=1>)
+target_compile_definitions(gridtools INTERFACE $<$<COMPILE_LANGUAGE:CUDA>:GT_PP_VARIADICS=1>)
 target_include_directories(gridtools
         INTERFACE
         $<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}/include/>

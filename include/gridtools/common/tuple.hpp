@@ -28,13 +28,20 @@ namespace gridtools {
 
             tuple_leaf(tuple_leaf const &) = default;
             tuple_leaf(tuple_leaf &&) = default;
-            tuple_leaf &operator=(tuple_leaf const &) = default;
-            tuple_leaf &operator=(tuple_leaf &&) = default;
 
             constexpr GT_FUNCTION tuple_leaf() noexcept : m_value() {}
 
             template <class Arg, std::enable_if_t<std::is_constructible_v<T, Arg &&>, int> = 0>
             constexpr GT_FUNCTION tuple_leaf(Arg &&arg) noexcept : m_value(std::forward<Arg>(arg)) {}
+
+            constexpr GT_FUNCTION tuple_leaf &operator=(tuple_leaf const &other) noexcept {
+                m_value = other.m_value;
+                return *this;
+            }
+            constexpr GT_FUNCTION tuple_leaf &operator=(tuple_leaf &&other) noexcept {
+                m_value = std::move(other.m_value);
+                return *this;
+            }
         };
 
         template <size_t I, class T>
@@ -228,8 +235,6 @@ namespace gridtools {
 
         tuple(tuple const &) = default;
         tuple(tuple &&) = default;
-        tuple &operator=(tuple const &) = default;
-        tuple &operator=(tuple &&) = default;
 
         constexpr GT_FUNCTION tuple(T const &arg) noexcept : m_value(arg) {}
 
@@ -251,6 +256,15 @@ namespace gridtools {
         GT_FORCE_INLINE void swap(tuple &other) noexcept {
             using std::swap;
             swap(m_value, other.m_value);
+        }
+
+        constexpr GT_FUNCTION tuple &operator=(tuple const &other) noexcept {
+            m_value = other.m_value;
+            return *this;
+        }
+        constexpr GT_FUNCTION tuple &operator=(tuple &&other) noexcept {
+            m_value = std::move(other.m_value);
+            return *this;
         }
 
         template <class Arg, std::enable_if_t<std::is_assignable_v<T &, Arg const &>, int> = 0>

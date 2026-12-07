@@ -198,7 +198,7 @@ namespace gridtools {
             template <class...>
             struct values;
 
-#if !defined(__NVCC__) && defined(__clang__) && __clang_major__ <= 16
+#if !defined(__NVCC__) && defined(__clang__) && __clang_major__ <= 17
             template <class... Vs>
             values(Vs const &...) -> values<Vs...>;
 #endif
@@ -227,10 +227,6 @@ namespace gridtools {
             constexpr GT_FUNCTION values(tuple<Vals...> const &args) noexcept : m_vals(args) {}
 
             values() = default;
-            values(values const &) = default;
-            values(values &&) = default;
-            values &operator=(values const &) = default;
-            values &operator=(values &&) = default;
 
             template <class Src>
             constexpr GT_FUNCTION
