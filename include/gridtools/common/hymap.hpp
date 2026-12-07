@@ -226,8 +226,6 @@ namespace gridtools {
             constexpr GT_FUNCTION values(tuple<Vals...> &&args) noexcept : m_vals(std::move(args)) {}
             constexpr GT_FUNCTION values(tuple<Vals...> const &args) noexcept : m_vals(args) {}
 
-            // No user-declared copy/move constructors: clang 18/19 deduce `values<>` from their implicit deduction
-            // guides and instantiate it during CTAD, which trips the static_assert above.
             values() = default;
 
             template <class Src>
