@@ -94,7 +94,7 @@ namespace gridtools::fn::backend {
         template <class ThreadPool>
         inline auto tmp_allocator(naive_with_threadpool<ThreadPool> be) {
             return std::make_tuple(
-                be, sid::allocator([](std::size_t n) { return std::unique_ptr<char[]>(new char[n]); }));
+                be, sid::cached_allocator([](std::size_t n) { return std::unique_ptr<char[]>(new char[n]); }));
         }
 
         template <class ThreadPool, class Allocator, class Sizes, class T>
