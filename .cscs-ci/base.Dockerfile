@@ -67,12 +67,15 @@ RUN set -eux; \
     rm -rf "/tmp/openmpi-${OMPI_VERSION}" /tmp/ompi.tar.gz; \
     ldconfig; \
     # fail the image build if the CUDA component was not built (it is only loadable on
-    # GPU nodes, so the run-time check with ci/check_mpi_cuda.c is done in the test job)
+    # GPU nodes, so the run-time check with .cscs-ci/check_mpi_cuda.c is done in the test job)
     test -f ${MPI_PATH}/lib/openmpi/mca_accelerator_cuda.so; \
-    # libmpi must not depend on driver libraries that only exist as stubs at build time
-    if readelf -d ${MPI_PATH}/lib/libmpi.so | grep -E 'libcuda|libnvidia-ml'; then \
-      echo "libmpi depends on NVIDIA driver libraries" >&2; exit 1; \
-    fi; \
+    # the MPI libraries (libmpi, libopen-pal, ...) must not depend on driver libraries that
+    # only exist as stubs at build time
+    for lib in ${MPI_PATH}/lib/lib*.so; do \
+      if readelf -d "$lib" | grep -E 'libcuda|libnvidia-ml'; then \
+        echo "$lib depends on NVIDIA driver libraries" >&2; exit 1; \
+      fi; \
+    done; \
     ompi_info --version
 
 ENV NVIDIA_VISIBLE_DEVICES=all

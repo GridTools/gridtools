@@ -71,12 +71,14 @@ test_aarch64_mpi:
   script:
   # fail early if Open MPI's CUDA support is not usable on the GPU node (run-time check: the
   # CUDA accelerator component must be loadable, which needs the CUDA driver)
-  - mpicc /gridtools/ci/check_mpi_cuda.c -o /tmp/check_mpi_cuda && mpiexec -n 1 /tmp/check_mpi_cuda
+  - mpicc /gridtools/.cscs-ci/check_mpi_cuda.c -o /tmp/check_mpi_cuda
+  - mpiexec -n 1 /tmp/check_mpi_cuda
   - cd /build && ctest -L mpi --output-on-failure
   variables:
     # a single Slurm task runs ctest, each MPI test is launched with `mpiexec -n 4`
     # (GT_TESTS_MPI_WITH_MPI_EXECUTABLE=ON) on the local node
     SLURM_NTASKS: 1
+    SLURM_CPUS_PER_TASK: 16
     SLURM_GPUS_PER_NODE: 4
     NVIDIA_VISIBLE_DEVICES: all
     USE_MPI: "YES"
@@ -87,6 +89,3 @@ test_aarch64_mpi:
     PRTE_MCA_ras: ^slurm
     PRTE_MCA_plm: ^slurm
     PRTE_MCA_hwloc_default_binding_policy: none
-    # without a Slurm allocation, the slots are the cores in the task's cpuset, which may be
-    # fewer than the 4 ranks: allow oversubscription
-    PRTE_MCA_rmaps_default_mapping_policy: ":oversubscribe"
