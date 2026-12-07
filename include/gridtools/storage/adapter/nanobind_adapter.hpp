@@ -16,6 +16,10 @@
 #include <nanobind/nanobind.h>
 #include <nanobind/ndarray.h>
 
+#if NB_VERSION_MAJOR < 2
+#error "GridTools' nanobind adapter requires nanobind >= 2.0"
+#endif
+
 #include "../../common/array.hpp"
 #include "../../common/integral_constant.hpp"
 #include "../../common/tuple.hpp"
@@ -25,11 +29,7 @@
 
 namespace gridtools {
     namespace nanobind_sid_adapter_impl_ {
-#if NB_VERSION_MAJOR >= 2
         using array_size_t = nanobind::ssize_t;
-#else
-        using array_size_t = std::size_t;
-#endif
 
         inline constexpr array_size_t dynamic_size = -1;
 
