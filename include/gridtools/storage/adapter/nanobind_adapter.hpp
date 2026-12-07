@@ -29,14 +29,12 @@
 
 namespace gridtools {
     namespace nanobind_sid_adapter_impl_ {
-        using array_size_t = nanobind::ssize_t;
-
-        inline constexpr array_size_t dynamic_size = -1;
+        inline constexpr nanobind::ssize_t dynamic_size = -1;
 
         // Use `dynamic_size` for dynamic stride, use an integral value for static
         // stride.
-        template <array_size_t... Values>
-        using stride_spec = std::integer_sequence<array_size_t, Values...>;
+        template <nanobind::ssize_t... Values>
+        using stride_spec = std::integer_sequence<nanobind::ssize_t, Values...>;
 
         template <class IndexSequence>
         struct dynamic_strides_helper;
@@ -49,8 +47,8 @@ namespace gridtools {
         template <std::size_t N>
         using fully_dynamic_strides = typename dynamic_strides_helper<std::make_index_sequence<N>>::type;
 
-        template <array_size_t SpecValue>
-        constexpr auto select_static_stride_value(array_size_t dyn_value) {
+        template <nanobind::ssize_t SpecValue>
+        constexpr auto select_static_stride_value(nanobind::ssize_t dyn_value) {
             if constexpr (SpecValue == dynamic_size) {
                 return dyn_value;
             } else {
@@ -59,24 +57,24 @@ namespace gridtools {
                 }
                 // A signed type is needed: with an unsigned static stride, a compile-time shift
                 // by a negative offset overflows and no `sid::shift` overload is viable.
-                return gridtools::integral_constant<array_size_t, SpecValue>{};
+                return gridtools::integral_constant<nanobind::ssize_t, SpecValue>{};
             }
         }
 
-        template <array_size_t... SpecValues, std::size_t... IndexValues>
+        template <nanobind::ssize_t... SpecValues, std::size_t... IndexValues>
         constexpr auto select_static_strides_helper(
-            stride_spec<SpecValues...>, const array_size_t *dyn_values, std::index_sequence<IndexValues...>) {
+            stride_spec<SpecValues...>, const nanobind::ssize_t *dyn_values, std::index_sequence<IndexValues...>) {
 
             return gridtools::tuple{select_static_stride_value<SpecValues>(dyn_values[IndexValues])...};
         }
 
-        template <array_size_t... SpecValues>
-        constexpr auto select_static_strides(stride_spec<SpecValues...> spec, const array_size_t *dyn_values) {
+        template <nanobind::ssize_t... SpecValues>
+        constexpr auto select_static_strides(stride_spec<SpecValues...> spec, const nanobind::ssize_t *dyn_values) {
             return select_static_strides_helper(spec, dyn_values, std::make_index_sequence<sizeof...(SpecValues)>{});
         }
 
         template <class T,
-            array_size_t... Sizes,
+            nanobind::ssize_t... Sizes,
             class... Args,
             class Strides = fully_dynamic_strides<sizeof...(Sizes)>,
             class StridesKind = sid::unknown_kind>
@@ -87,9 +85,9 @@ namespace gridtools {
             const auto ptr = ndarray.data();
             constexpr auto ndim = sizeof...(Sizes);
             assert(ndim == ndarray.ndim());
-            gridtools::array<array_size_t, ndim> shape;
+            gridtools::array<nanobind::ssize_t, ndim> shape;
             std::copy_n(ndarray.shape_ptr(), ndim, shape.begin());
-            gridtools::array<array_size_t, ndim> strides;
+            gridtools::array<nanobind::ssize_t, ndim> strides;
             std::copy_n(ndarray.stride_ptr(), ndim, strides.begin());
             const auto static_strides = select_static_strides(stride_spec, strides.data());
 
@@ -97,7 +95,7 @@ namespace gridtools {
                 .template set<property::origin>(sid::host_device::simple_ptr_holder{ptr})
                 .template set<property::strides>(static_strides)
                 .template set<property::strides_kind, StridesKind>()
-                .template set<property::lower_bounds>(gridtools::array<integral_constant<array_size_t, 0>, ndim>())
+                .template set<property::lower_bounds>(gridtools::array<integral_constant<nanobind::ssize_t, 0>, ndim>())
                 .template set<property::upper_bounds>(shape);
         }
     } // namespace nanobind_sid_adapter_impl_
