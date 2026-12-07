@@ -202,6 +202,11 @@ namespace gridtools {
             template <class... Vs>
             values(Vs const &...) -> values<Vs...>;
 #endif
+#ifdef __NVCOMPILER
+            // nvc++ prefers the guide implied by `values(Vals const &...)` over the copy deduction candidate
+            template <class... Vs>
+            values(values<Vs...> const &) -> values<Vs...>;
+#endif
 
             // NVCC 11 fails to do class template deduction in the case of nested templates
             template <class... Args>
