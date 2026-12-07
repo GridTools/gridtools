@@ -24,8 +24,8 @@ namespace gridtools::fn {
     namespace {
         using sid_neighbor_table::as_neighbor_table;
 
-        using edge_dim_t = integral_constant<int_t, 0>;
-        using edge_to_cell_dim_t = integral_constant<int_t, 1>;
+        struct edge_dim_t {};
+        struct edge_to_cell_dim_t {};
 
         template <class Table>
         __device__ auto neighbor_table_neighbors_device(Table const &table, int index) -> array<int, 2> {
