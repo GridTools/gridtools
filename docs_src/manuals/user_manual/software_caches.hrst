@@ -65,9 +65,9 @@ The ``cache`` construct adheres to the following syntax:
 where ``p_args...`` is a list of placeholders for which the specified caching
 should be used.
 Full examples on :term:`Cache` usages can be found in the
-`horizontal diffusion <https://github.com/GridTools/gridtools/blob/master/examples/stencil/horizontal_diffusion_limited.cpp>`_
+`horizontal diffusion <https://github.com/GridTools/gridtools/blob/main/examples/stencil/horizontal_diffusion_limited.cpp>`_
 and
-`vertical advection <https://github.com/GridTools/gridtools/blob/master/tests/regression/vertical_advection_dycore.cpp>`_ examples.
+`vertical advection <https://github.com/GridTools/gridtools/blob/main/tests/regression/vertical_advection_dycore.cpp>`_ examples.
 
 We now describe the details of each construct.
 

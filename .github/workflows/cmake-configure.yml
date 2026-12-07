@@ -2,14 +2,14 @@ name: CMake-config
 
 on:
   push:
-    branches: [ master ]
+    branches: [ main ]
     paths:
       - CMakeLists.txt
       - cmake/**
       - '**/CMakeLists.txt'
       - .github/workflows/cmake-configure.yml
   pull_request:
-    branches: [ master ]
+    branches: [ main ]
     paths:
       - CMakeLists.txt
       - cmake/**
