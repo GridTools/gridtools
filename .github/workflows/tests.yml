@@ -80,7 +80,7 @@ jobs:
         persist-credentials: false
     - name: setup environment
       run: |
-        echo "GTRUN_BUILD_COMMAND=make -j $(nproc)" >> $GITHUB_ENV
+        echo "GTRUN_BUILD_COMMAND=make -k -j $(nproc)" >> $GITHUB_ENV
         echo "CTEST_PARALLEL_LEVEL=$(nproc)" >> $GITHUB_ENV
         echo "OMP_NUM_THREADS=$(nproc)" >> $GITHUB_ENV
         echo "GTCMAKE_GT_TESTS_CXX_STANDARD=${{ inputs.cxx_standard }}" >> $GITHUB_ENV
