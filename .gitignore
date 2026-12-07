@@ -25,7 +25,6 @@ __pycache__
 /*
 
 # except
-!ci
 !cmake
 !docs
 !docs_src
@@ -38,6 +37,7 @@ __pycache__
 !tools
 !tests
 !.clang-format
+!.cscs-ci
 !.gitignore
 !CMakeLists.txt
 !Doxyfile.in
@@ -47,6 +47,7 @@ __pycache__
 !LICENSE
 !mainpage.dox
 !modules
+!pyproject.toml
 !README.md
 !Vagrant_bootstrap.sh
 !Vagrantfile
