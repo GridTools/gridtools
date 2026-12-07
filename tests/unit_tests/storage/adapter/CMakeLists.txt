@@ -1,9 +1,9 @@
 if (${GT_TESTS_ENABLE_PYTHON_TESTS})
-        if (${Python_Development_FOUND})
+        if (Python_Development_FOUND AND Python_VERSION VERSION_GREATER_EQUAL 3.12)
                 FetchContent_Declare(
                         nanobind
                         GIT_REPOSITORY https://github.com/wjakob/nanobind.git
-                        GIT_TAG        v2.9.2
+                        GIT_TAG        v2.15.0
                 )
                 FetchContent_MakeAvailable(nanobind)
                 nanobind_build_library(nanobind-static)
