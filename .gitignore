@@ -37,6 +37,7 @@ __pycache__
 !tools
 !tests
 !.clang-format
+!.cscs-ci
 !.gitignore
 !CMakeLists.txt
 !Doxyfile.in
@@ -46,6 +47,7 @@ __pycache__
 !LICENSE
 !mainpage.dox
 !modules
+!pyproject.toml
 !README.md
 !Vagrant_bootstrap.sh
 !Vagrantfile

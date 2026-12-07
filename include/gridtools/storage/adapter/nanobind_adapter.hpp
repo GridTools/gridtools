@@ -10,10 +10,15 @@
 #pragma once
 
 #include <algorithm>
+#include <cstddef>
 #include <stdexcept>
 
 #include <nanobind/nanobind.h>
 #include <nanobind/ndarray.h>
+
+#if NB_VERSION_MAJOR < 2
+#error "GridTools' nanobind adapter requires nanobind >= 2.0"
+#endif
 
 #include "../../common/array.hpp"
 #include "../../common/integral_constant.hpp"
@@ -24,11 +29,7 @@
 
 namespace gridtools {
     namespace nanobind_sid_adapter_impl_ {
-#if NB_VERSION_MAJOR >= 2
         using array_size_t = nanobind::ssize_t;
-#else
-        using array_size_t = std::size_t;
-#endif
 
         inline constexpr array_size_t dynamic_size = -1;
 
@@ -53,10 +54,12 @@ namespace gridtools {
             if constexpr (SpecValue == dynamic_size) {
                 return dyn_value;
             } else {
-                if (SpecValue != dyn_value) {
+                if (static_cast<std::size_t>(SpecValue) != dyn_value) {
                     throw std::invalid_argument("static stride in stride specification doesn't match dynamic stride");
                 }
-                return gridtools::integral_constant<std::size_t, SpecValue>{};
+                // A signed type is needed: with an unsigned static stride, a compile-time shift
+                // by a negative offset overflows and no `sid::shift` overload is viable.
+                return gridtools::integral_constant<std::ptrdiff_t, SpecValue>{};
             }
         }
 

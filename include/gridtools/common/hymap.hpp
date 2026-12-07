@@ -227,10 +227,6 @@ namespace gridtools {
             constexpr GT_FUNCTION values(tuple<Vals...> const &args) noexcept : m_vals(args) {}
 
             values() = default;
-            values(values const &) = default;
-            values(values &&) = default;
-            values &operator=(values const &) = default;
-            values &operator=(values &&) = default;
 
             template <class Src>
             constexpr GT_FUNCTION
