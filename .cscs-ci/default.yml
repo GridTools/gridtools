@@ -8,7 +8,7 @@ stages:
 
 .build_baseimage:
   stage: baseimage
-  # we create a tag that depends on the SHA value of ci/base.Dockerfile, this way
+  # we create a tag that depends on the SHA value of .cscs-ci/base.Dockerfile, this way
   # a new base image is only built when the SHA of this file changes
   # If there are more dependency files that should change the tag-name of the base container
   # image, they can be added too.
@@ -23,17 +23,18 @@ stages:
     reports:
       dotenv: build.env
   variables:
-    DOCKERFILE: ci/base.Dockerfile
+    DOCKERFILE: .cscs-ci/base.Dockerfile
     # change to 'always' if you want to rebuild, even if target tag exists already (if-not-exists is the default, i.e. we could also skip the variable)
     CSCS_REBUILD_POLICY: if-not-exists
-    DOCKER_BUILD_ARGS: '["CUDA_VERSION=$CUDA_VERSION", "UBUNTU_VERSION=$UBUNTU_VERSION"]'
+    DOCKER_BUILD_ARGS: '["CUDA_VERSION=$CUDA_VERSION", "CUDA_ARCH=$CUDA_ARCH", "UBUNTU_VERSION=$UBUNTU_VERSION"]'
 build_baseimage_aarch64:
   extends: [.container-builder-cscs-gh200, .build_baseimage]
   variables:
     CUDA_VERSION: 12.6.2
     CUDA_ARCH: sm_90
     UBUNTU_VERSION: 24.04
-    SLURM_TIMELIMIT: 10
+    # building Open MPI from source does not fit in 10 minutes
+    SLURM_TIMELIMIT: 60
 
 
 .build_image:
@@ -42,7 +43,7 @@ build_baseimage_aarch64:
     # make sure we use a unique name here, otherwise we could create a race condition, when multiple pipelines
     # are running.
     PERSIST_IMAGE_NAME: $CSCS_REGISTRY_PATH/public/$ARCH/gridtools/gridtools-ci:$CI_COMMIT_SHA
-    DOCKERFILE: ci/build.Dockerfile
+    DOCKERFILE: .cscs-ci/build.Dockerfile
     DOCKER_BUILD_ARGS: '["BASE_IMAGE=${BASE_IMAGE}", "BUILD_TYPE=release"]'
 build_image_aarch64:
   extends: [.container-builder-cscs-gh200, .build_image]
@@ -68,14 +69,23 @@ test_aarch64:
 test_aarch64_mpi:
   extends: [.container-runner-daint-gh200, .test_helper]
   script:
-  - export LD_LIBRARY_PATH=/usr/lib64:$LD_LIBRARY_PATH
-  - export LD_PRELOAD=/usr/lib64/libmpi_gtl_cuda.so
+  # fail early if Open MPI's CUDA support is not usable on the GPU node (run-time check: the
+  # CUDA accelerator component must be loadable, which needs the CUDA driver)
+  - mpicc /gridtools/.cscs-ci/check_mpi_cuda.c -o /tmp/check_mpi_cuda
+  - mpiexec -n 1 /tmp/check_mpi_cuda
   - cd /build && ctest -L mpi --output-on-failure
   variables:
+    # a single Slurm task runs ctest, each MPI test is launched with `mpiexec -n 4`
+    # (GT_TESTS_MPI_WITH_MPI_EXECUTABLE=ON) on the local node
+    SLURM_NTASKS: 1
+    SLURM_CPUS_PER_TASK: 16
+    SLURM_GPUS_PER_NODE: 4
     NVIDIA_VISIBLE_DEVICES: all
-    SLURM_NTASKS: 4
-    SLURM_GPUS_PER_TASK: 1
-    MPICH_GPU_SUPPORT_ENABLED: 1
     USE_MPI: "YES"
-    SLURM_MPI_TYPE: cray_shasta
-    CSCS_ADDITIONAL_MOUNTS: '["/opt/cray/pe/mpich/8.1.28/ofi/gnu/12.3/lib/libmpi.so:/usr/local/lib/libmpi.so.12.1.8", "/opt/cray/pe/lib64/libpmi.so.0:/usr/lib64/libpmi.so.0", "/opt/cray/pe/lib64/libpmi2.so.0:/usr/lib64/libpmi2.so.0",  "/opt/cray/pals/1.4/lib/libpals.so.0:/usr/lib64/libpals.so.0",  "/usr/lib64/libgfortran.so.5:/usr/lib64/libgfortran.so.5", "/opt/cray/pe/mpich/8.1.28/gtl/lib/libmpi_gtl_cuda.so:/usr/lib64/libmpi_gtl_cuda.so"]'
+    # PRRTE detects Slurm (SLURM_JOBID) and would take the allocation (1 task => 1 slot)
+    # from it and try to use srun, which is not available inside the container: ignore
+    # Slurm and run all ranks on the local node, without binding (the task's cpuset is
+    # managed by Slurm)
+    PRTE_MCA_ras: ^slurm
+    PRTE_MCA_plm: ^slurm
+    PRTE_MCA_hwloc_default_binding_policy: none
