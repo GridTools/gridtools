@@ -27,6 +27,7 @@ jobs:
     runs-on: ubuntu-latest
     container: ghcr.io/gridtools/gridtools-base:${{ matrix.compiler }}
     strategy:
+        fail-fast: false
         matrix:
             compiler: ${{ fromJSON(inputs.compilers) }}
             build_type: [debug, release]
