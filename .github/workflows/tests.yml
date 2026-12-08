@@ -12,8 +12,14 @@ on:
         description: JSON list of compiler images
         required: true
         default: '["gcc-11", "gcc-12", "gcc-13", "gcc-14", "gcc-15", "clang-17", "clang-18", "clang-19", "clang-20", "clang-21", "clang-22", "clang-23", "gcc-12-cuda-12.5", "gcc-13-cuda-12.5", "gcc-15-cuda-13.3", "gcc-15-cuda-13.5", "clang-17-cuda-12.5", "clang-22-cuda-13.5", "base-rocm-6.2.2", "nvhpc-24.11", "nvhpc-26.11"]'
+      build_types:
+        description: JSON list of build types
+        default: '["debug", "release"]'
+      target:
+        description: 'make target: perftests (build and run perftests), all (build and run all tests), or any other target (build only)'
+        default: perftests
 
-run-name: CI PR #${{ inputs.pr }} ${{ inputs.compilers }}
+run-name: CI PR #${{ inputs.pr }} ${{ inputs.target }} ${{ inputs.compilers }}
 
 concurrency:
   group: ${{ github.workflow }}-pr-${{ inputs.pr }}
@@ -30,7 +36,7 @@ jobs:
         fail-fast: false
         matrix:
             compiler: ${{ fromJSON(inputs.compilers) }}
-            build_type: [debug, release]
+            build_type: ${{ fromJSON(inputs.build_types) }}
             exclude:
               - compiler: gcc-11
                 build_type: debug
@@ -77,9 +83,9 @@ jobs:
         case "${{ matrix.compiler }}" in clang-*-cuda-*) echo "CUDA_ARCH=sm_80" >> $GITHUB_ENV;; esac
     - name: build
       run: |
-        python3 pyutils/driver.py -vv build -b ${{ matrix.build_type }} -o $(pwd)/build -i $(pwd)/install -t perftests
+        python3 pyutils/driver.py -vv build -b ${{ matrix.build_type }} -o $(pwd)/build -i $(pwd)/install -t ${{ inputs.target }}
     - name: run tests
       # no GPUs available -> no tests (for nvhpc we could run cpu, but we currently don't expose that option in pyutils/driver.py)
-      if: (!contains(matrix.compiler, 'cuda') && !contains(matrix.compiler, 'rocm') && !contains(matrix.compiler, 'nvhpc'))
+      if: (!contains(matrix.compiler, 'cuda') && !contains(matrix.compiler, 'rocm') && !contains(matrix.compiler, 'nvhpc') && (inputs.target == 'perftests' || inputs.target == 'all'))
       run: |
-        $(pwd)/build/pyutils/driver.py -vv test --perftests-only
+        $(pwd)/build/pyutils/driver.py -vv test ${{ inputs.target == 'perftests' && '--perftests-only' || '' }}
