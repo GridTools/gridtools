@@ -15,12 +15,12 @@ on:
       build_types:
         description: JSON list of build types
         default: '["debug", "release"]'
+      target:
+        description: 'make target: perftests (build and run perftests), all (build and run all tests), or any other target (build only)'
+        default: perftests
       cxx_standard:
         description: GT_TESTS_CXX_STANDARD (DEFAULT or 20)
         default: DEFAULT
-      target:
-        description: make target(s) to build; anything but perftests also runs all tests
-        default: perftests
 
 run-name: CI PR #${{ inputs.pr }} C++${{ inputs.cxx_standard }} ${{ inputs.target }} ${{ inputs.compilers }}
 
@@ -81,15 +81,15 @@ jobs:
     - name: setup environment
       run: |
         echo "GTRUN_BUILD_COMMAND=make -k -j $(nproc)" >> $GITHUB_ENV
+        echo "GTCMAKE_GT_TESTS_CXX_STANDARD=${{ inputs.cxx_standard }}" >> $GITHUB_ENV
         echo "CTEST_PARALLEL_LEVEL=$(nproc)" >> $GITHUB_ENV
         echo "OMP_NUM_THREADS=$(nproc)" >> $GITHUB_ENV
-        echo "GTCMAKE_GT_TESTS_CXX_STANDARD=${{ inputs.cxx_standard }}" >> $GITHUB_ENV
         case "${{ matrix.compiler }}" in clang-*-cuda-*) echo "CUDA_ARCH=sm_80" >> $GITHUB_ENV;; esac
     - name: build
       run: |
         python3 pyutils/driver.py -vv build -b ${{ matrix.build_type }} -o $(pwd)/build -i $(pwd)/install -t ${{ inputs.target }}
     - name: run tests
       # no GPUs available -> no tests (for nvhpc we could run cpu, but we currently don't expose that option in pyutils/driver.py)
-      if: (!contains(matrix.compiler, 'cuda') && !contains(matrix.compiler, 'rocm') && !contains(matrix.compiler, 'nvhpc'))
+      if: (!contains(matrix.compiler, 'cuda') && !contains(matrix.compiler, 'rocm') && !contains(matrix.compiler, 'nvhpc') && (inputs.target == 'perftests' || inputs.target == 'all'))
       run: |
         $(pwd)/build/pyutils/driver.py -vv test ${{ inputs.target == 'perftests' && '--perftests-only' || '' }}
