@@ -18,20 +18,14 @@ on:
 
 jobs:
   build:
-    # TODO: go back to ubuntu-latest once the gridtools-base images are rebuilt on a newer
-    # Ubuntu. On ubuntu-latest (26.04) setup-python uses the runner's preinstalled Pythons,
-    # built for 26.04, whose ssl module does not work inside the older container.
-    runs-on: ubuntu-24.04
-    container: ghcr.io/gridtools/gridtools-base:${{ matrix.compiler }}
+    runs-on: ubuntu-latest
     strategy:
         matrix:
-            python-version: ["3.10"]
-            compiler: [gcc-10]
-            build_type: [release]
+            python-version: ["3.13"]
     steps:
-    - uses: actions/checkout@v2
+    - uses: actions/checkout@v7
     - name: Set up Python ${{ matrix.python-version }}
-      uses: actions/setup-python@v2
+      uses: actions/setup-python@v7
       with:
         python-version: ${{ matrix.python-version }}
     - name: install nox
@@ -45,7 +39,7 @@ jobs:
       working-directory: ./.python_package
       run: nox -s build_wheel test_wheel_with_python-${{ matrix.python-version }}
     - name: archive wheel
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v7
       with:
         name: gridtools-cpp-wheel
         path: .python_package/.nox/.cache/dist/gridtools_cpp-*.whl
@@ -61,7 +55,7 @@ jobs:
       id-token: write
     steps:
     - name: download wheel
-      uses: actions/download-artifact@v4
+      uses: actions/download-artifact@v8
       with:
         name: gridtools-cpp-wheel
         path: .python_package/.nox/.cache/dist
@@ -81,7 +75,7 @@ jobs:
       id-token: write
     steps:
     - name: download wheel
-      uses: actions/download-artifact@v4
+      uses: actions/download-artifact@v8
       with:
         name: gridtools-cpp-wheel
         path: .python_package/.nox/.cache/dist
@@ -93,19 +87,14 @@ jobs:
 
   test-wheel:
     needs: build
-    # TODO: go back to ubuntu-latest once the gridtools-base images are rebuilt on a newer
-    # Ubuntu. On ubuntu-latest (26.04) setup-python uses the runner's preinstalled Python
-    # (3.11), built for 26.04, whose ssl module does not work inside the older container.
-    runs-on: ubuntu-24.04
-    container: ghcr.io/gridtools/gridtools-base:${{ matrix.compiler }}
+    runs-on: ubuntu-latest
     strategy:
       matrix:
-        python-version: ["3.8", "3.9", "3.11"]
-        compiler: [gcc-10]
+        python-version: ["3.12", "3.14", "3.15"]
     steps:
-    - uses: actions/checkout@v2
+    - uses: actions/checkout@v7
     - name: Set up Python ${{ matrix.python-version }}
-      uses: actions/setup-python@v2
+      uses: actions/setup-python@v7
       with:
         python-version: ${{ matrix.python-version }}
     - name: install nox
@@ -113,7 +102,7 @@ jobs:
         python -m pip install --upgrade pip setuptools
         python -m pip install nox
     - name: download wheel
-      uses: actions/download-artifact@v4
+      uses: actions/download-artifact@v8
       with:
         name: gridtools-cpp-wheel
         path: .python_package/.nox/.cache/dist

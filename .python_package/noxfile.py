@@ -35,13 +35,11 @@ def build_wheel(session: nox.Session):
 @nox.session
 def test_wheel(session: nox.Session):
     session.notify("build_wheel")
-    session.notify("test_wheel_with_python-3.8")
-    session.notify("test_wheel_with_python-3.9")
-    session.notify("test_wheel_with_python-3.10")
-    session.notify("test_wheel_with_python-3.11")
+    for python in ("3.12", "3.13", "3.14", "3.15"):
+        session.notify(f"test_wheel_with_python-{python}")
 
 
-@nox.session(python=["3.8", "3.9", "3.10", "3.11"])
+@nox.session(python=["3.12", "3.13", "3.14", "3.15"])
 def test_wheel_with_python(session: nox.Session):
     wheel_path = next(session.cache_dir.joinpath("dist").glob("gridtools_cpp-*.whl"))
     session.install("pytest")

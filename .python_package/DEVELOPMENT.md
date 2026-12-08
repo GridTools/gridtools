@@ -40,10 +40,10 @@ nox -s test_src
 To build and test the wheel distribution specifically:
 
 ```bash
-nox -s build_wheel test_wheel_with_python-3.10  # replace 3.10 with the Python version you are running
+nox -s build_wheel test_wheel_with_python-3.13  # replace 3.13 with the Python version you are running
 ```
 
-To run against all supported versions (requires Python 3.8, 3.9, 3.10 and 3.11 in your path):
+To run against all supported versions (requires Python 3.12, 3.13, 3.14 and 3.15 in your path):
 
 ```bash
 nox

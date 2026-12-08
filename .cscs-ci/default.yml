@@ -30,7 +30,7 @@ stages:
 build_baseimage_aarch64:
   extends: [.container-builder-cscs-gh200, .build_baseimage]
   variables:
-    CUDA_VERSION: 12.6.2
+    CUDA_VERSION: 13.2.1
     CUDA_ARCH: sm_90
     UBUNTU_VERSION: 24.04
     # building Open MPI from source does not fit in 10 minutes

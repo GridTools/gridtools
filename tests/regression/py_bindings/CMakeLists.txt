@@ -1,7 +1,7 @@
 if (NOT ${GT_TESTS_ENABLE_PYTHON_TESTS})
     return()
 endif()
-if (NOT ${Python_Development_FOUND} OR NOT ${Python_NumPy_FOUND})
+if (NOT Python_FOUND)
     return()
 endif()
 
@@ -9,7 +9,7 @@ include(FetchContent)
 FetchContent_Declare(
     pybind11
     GIT_REPOSITORY https://github.com/pybind/pybind11.git
-    GIT_TAG        v2.10.0
+    GIT_TAG        v3.1.0
 )
 
 FetchContent_MakeAvailable(pybind11)
