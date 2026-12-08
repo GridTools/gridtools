@@ -12,10 +12,14 @@
 
 #include <Python.h>
 #include <array>
+#include <cstddef>
 #include <cstdint>
+#include <tuple>
 #include <type_traits>
 #include <gridtools/common/integral_constant.hpp>
+#include <gridtools/common/tuple_util.hpp>
 #include <gridtools/sid/concept.hpp>
+#include <gridtools/sid/sid_shift_origin.hpp>
 
 #include <gtest/gtest.h>
 
@@ -93,6 +97,47 @@ TEST_F(python_init_fixture, NanobindAdapterStaticStridesNegativeShift) {
     auto ptr = sid_get_origin(sid)() + 2;
     gridtools::sid::shift(ptr, stride, gridtools::integral_constant<int, -1>());
     EXPECT_EQ(ptr, data + 1);
+}
+
+TEST_F(python_init_fixture, NanobindAdapterShiftedOrigin) {
+    int data[15] = {};
+    constexpr int ndim = 2;
+    constexpr std::array<std::size_t, ndim> shape = {3, 5};
+    constexpr std::array<std::int64_t, ndim> strides = {1, 3};
+    nb::ndarray<int, nb::shape<-1, -1>> ndarray{data, ndim, shape.data(), nb::handle{}, strides.data()};
+
+    const auto sid = gridtools::sid::shift_sid_origin(
+        gridtools::nanobind::as_sid(ndarray, gridtools::nanobind::stride_spec<1, -1>{}),
+        std::tuple<std::ptrdiff_t, std::ptrdiff_t>{1, 2});
+    const auto s_strides = gridtools::sid::get_strides(sid);
+    const auto s_lower_bounds = gridtools::sid::get_lower_bounds(sid);
+    const auto s_upper_bounds = gridtools::sid::get_upper_bounds(sid);
+    static_assert(std::is_signed_v<std::decay_t<decltype(gridtools::tuple_util::get<1>(s_strides))>>);
+    static_assert(std::is_signed_v<std::decay_t<decltype(gridtools::tuple_util::get<0>(s_lower_bounds))>>);
+    static_assert(std::is_signed_v<std::decay_t<decltype(gridtools::tuple_util::get<0>(s_upper_bounds))>>);
+
+    EXPECT_EQ(sid_get_origin(sid)(), data + 7);
+    EXPECT_EQ(-1, gridtools::tuple_util::get<0>(s_lower_bounds));
+    EXPECT_EQ(-2, gridtools::tuple_util::get<1>(s_lower_bounds));
+    EXPECT_EQ(2, gridtools::tuple_util::get<0>(s_upper_bounds));
+    EXPECT_EQ(3, gridtools::tuple_util::get<1>(s_upper_bounds));
+}
+
+TEST_F(python_init_fixture, NanobindAdapterNegativeDynStride) {
+    int data[12] = {};
+    constexpr int ndim = 2;
+    constexpr std::array<std::size_t, ndim> shape = {3, 4};
+    constexpr std::array<std::int64_t, ndim> strides = {-1, 3};
+    nb::ndarray<int, nb::shape<-1, -1>> ndarray{data + 2, ndim, shape.data(), nb::handle{}, strides.data()};
+
+    const auto sid = gridtools::nanobind::as_sid(ndarray);
+    const auto stride = gridtools::get<0>(sid_get_strides(sid));
+    static_assert(std::is_signed_v<std::decay_t<decltype(stride)>>);
+    EXPECT_EQ(-1, stride);
+
+    auto ptr = sid_get_origin(sid)();
+    gridtools::sid::shift(ptr, stride, 2);
+    EXPECT_EQ(ptr, data);
 }
 
 TEST_F(python_init_fixture, NanobindAdapterStaticStridesMismatch) {
