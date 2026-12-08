@@ -1,7 +1,16 @@
-# TEMPORARY: no push trigger and path-filtered pull_request while GitHub Actions is saturated. Revert this file to restore automatic runs.
 name: Python Package Tests and Deploy
 
 on:
+  push:
+    branches: [ master ]
+    paths:
+      - .python_package/**
+      - pyproject.toml
+      - src/gridtools_cpp/**
+      - version.txt
+      - CMakeLists.txt
+      - cmake/**
+      - .github/workflows/python-package-tests-and-deploy.yml
   pull_request:
     branches: [ master ]
     paths:
