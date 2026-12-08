@@ -35,37 +35,27 @@ CUDAHOSTCXX=`which g++` # full path to the C++ compiler to be used as CUDA host 
 ```
 
 ##### Requirements
-- C++17 compiler (see also list of tested compilers)
+- C++17 compiler (see supported compilers below)
 - CMake (3.21.0 or later)
-- CUDA Toolkit (11.0 or later, optional)
+- CUDA Toolkit (12.5 or later, optional) or ROCm (6.2 or later, optional)
 - MPI (optional, CUDA-aware MPI for the GPU communication module `gcl_gpu`)
 
 ### Supported compilers
 
-The GridTools libraries are currently nightly tested with the following compilers on [CSCS supercomputers](https://www.cscs.ch/computers/overview/).
+| Compiler | Minimum version | Tested in CI |
+| --- | --- | --- |
+| GCC | 11 | 11-15 |
+| Clang | 17 | 17-23 |
+| NVCC | CUDA 12.5 | CUDA 12.5 with GCC 12, 13; CUDA 13.3, 13.5 with GCC 15 |
+| Clang-CUDA | Clang 17 with CUDA 12.5 | Clang 17 with CUDA 12.5; Clang 22 with CUDA 13.5 |
+| ROCm (HIP) | 6.2 | 6.2.2 |
+| NVHPC | 24.11 | 24.11, 26.11 |
 
-| Compiler | Backend | Tested on | Comments |
-| --- | --- | --- | --- |
-| Cray clang version 12.0.3 | all backends | Piz Daint | P100 GPU | with Clang-CUDA
-| Cray clang version 10.0.2 + NVCC 11.2 | all backends | Piz Daint | P100 GPU | 
-| Cray clang version 12.0.3 | all backends | Piz Daint | with -std=c++20
-| GNU 11.2.0 + NVCC 11.0 | all backends | Piz Daint | P100 GPU |
-| GNU 11.2.0 + NVCC 11.2 | all backends | Dom | P100 GPU |
-| GNU 8.3.0 + NVCC 11.2 | all backends | Tsa | V100 GPU |
+GitHub Actions builds with all of the above and runs the CPU tests. GPU tests run on [CSCS](https://www.cscs.ch/) GH200 nodes with GCC 13 and CUDA 13.2.
 
 ##### Known issues
 
-- CUDA 11.0.x has a severe issue, see https://github.com/GridTools/gridtools/issues/1522. Under certain conditions, GridTools code will not compile for this version of CUDA. CUDA 11.1.x and later should not be affected by this issue.
-- CUDA 12.1, 12.2, 12.3, 12.4 have various issues related to `constexpr`, see https://github.com/GridTools/gridtools/issues/1766. We recommend CUDA 12.5 or later.
-- Cray Clang version 11.0.0 has a problem with the `gridtools::tuple` conversion constructor, see https://github.com/GridTools/gridtools/issues/1615.
-
-##### Partly supported (expected to work, but not tested regularly)
-
-| Compiler | Backend | Date | Comments |
-| --- | --- | --- | --- |
-| Intel 19.1.1.217 | all backends | 2021-09-30 | with `cmake . -DCMAKE_CXX_FLAGS=-qnextgen` |
-| NVHPC 23.3 | all backends | 2023-04-20 | only compilation is tested regularly in CI |
-| ROCm 6.0.3 | all backends | 2024-09-24 | tested on AMD MI250X (LUMI) |
+- GCC 13 as CUDA host compiler fails in debug mode (CUDA 12.5 and older) for some icosahedral tests, see https://github.com/GridTools/gridtools/issues/1784.
 
 ### Contributing
 

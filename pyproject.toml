@@ -10,7 +10,7 @@ readme = ".python_package/README.md"
 license = "BSD-3-Clause"
 license-files = ["LICENSE"]
 authors = [{ name = "ETH Zurich", email = "gridtools@cscs.ch" }]
-requires-python = ">=3.8"
+requires-python = ">=3.12"
 classifiers = [
   "Development Status :: 5 - Production/Stable",
   "Intended Audience :: Science/Research",
