@@ -1,5 +1,6 @@
 if (${GT_TESTS_ENABLE_PYTHON_TESTS})
-        if (Python_Development_FOUND AND Python_VERSION VERSION_GREATER_EQUAL 3.12)
+        # nanobind's nb_abi.h has an #error for nvc++ (no __GXX_ABI_VERSION)
+        if (Python_Development_FOUND AND Python_VERSION VERSION_GREATER_EQUAL 3.12 AND NOT CMAKE_CXX_COMPILER_ID STREQUAL "NVHPC")
                 FetchContent_Declare(
                         nanobind
                         GIT_REPOSITORY https://github.com/wjakob/nanobind.git
