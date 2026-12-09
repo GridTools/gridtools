@@ -1,7 +1,10 @@
-# TEMPORARY: manual dispatch only while GitHub Actions is saturated. Revert this file to restore automatic runs.
 name: CI
 
 on:
+  push:
+    branches: [ master ]
+  pull_request:
+    branches: [ master ]
   workflow_dispatch:
     inputs:
       pr:
@@ -19,10 +22,10 @@ on:
         description: 'make target: perftests (build and run perftests), all (build and run all tests), or any other target (build only)'
         default: perftests
 
-run-name: CI PR #${{ inputs.pr }} ${{ inputs.target }} ${{ inputs.compilers }}
+run-name: "${{ github.event_name == 'workflow_dispatch' && format('CI PR #{0} {1} {2}', inputs.pr, inputs.target, inputs.compilers) || '' }}"
 
 concurrency:
-  group: ${{ github.workflow }}-pr-${{ inputs.pr }}
+  group: ${{ github.workflow }}-${{ github.event_name == 'push' && github.sha || inputs.pr || github.event.pull_request.number }}
   cancel-in-progress: true
 
 permissions:
@@ -35,8 +38,9 @@ jobs:
     strategy:
         fail-fast: false
         matrix:
-            compiler: ${{ fromJSON(inputs.compilers) }}
-            build_type: ${{ fromJSON(inputs.build_types) }}
+            # pull requests: oldest and newest of each toolchain; push to master: everything
+            compiler: ${{ fromJSON(inputs.compilers || (github.event_name == 'pull_request' && '["gcc-11", "gcc-15", "clang-17", "clang-23", "gcc-12-cuda-12.5", "gcc-15-cuda-13.5", "clang-22-cuda-13.5", "base-rocm-6.2.2", "nvhpc-26.11"]' || '["gcc-11", "gcc-12", "gcc-13", "gcc-14", "gcc-15", "clang-17", "clang-18", "clang-19", "clang-20", "clang-21", "clang-22", "clang-23", "gcc-12-cuda-12.5", "gcc-13-cuda-12.5", "gcc-15-cuda-13.3", "gcc-15-cuda-13.5", "clang-17-cuda-12.5", "clang-22-cuda-13.5", "base-rocm-6.2.2", "nvhpc-24.11", "nvhpc-26.11"]')) }}
+            build_type: ${{ fromJSON(inputs.build_types || '["debug", "release"]') }}
             exclude:
               - compiler: gcc-11
                 build_type: debug
@@ -73,7 +77,7 @@ jobs:
     steps:
     - uses: actions/checkout@v7
       with:
-        ref: refs/pull/${{ inputs.pr }}/merge
+        ref: ${{ inputs.pr && format('refs/pull/{0}/merge', inputs.pr) || '' }}
         persist-credentials: false
     - name: setup environment
       run: |
@@ -83,9 +87,9 @@ jobs:
         case "${{ matrix.compiler }}" in clang-*-cuda-*) echo "CUDA_ARCH=sm_80" >> $GITHUB_ENV;; esac
     - name: build
       run: |
-        python3 pyutils/driver.py -vv build -b ${{ matrix.build_type }} -o $(pwd)/build -i $(pwd)/install -t ${{ inputs.target }}
+        python3 pyutils/driver.py -vv build -b ${{ matrix.build_type }} -o $(pwd)/build -i $(pwd)/install -t ${{ inputs.target || 'all' }}
     - name: run tests
       # no GPUs available -> no tests (for nvhpc we could run cpu, but we currently don't expose that option in pyutils/driver.py)
-      if: (!contains(matrix.compiler, 'cuda') && !contains(matrix.compiler, 'rocm') && !contains(matrix.compiler, 'nvhpc') && (inputs.target == 'perftests' || inputs.target == 'all'))
+      if: (!contains(matrix.compiler, 'cuda') && !contains(matrix.compiler, 'rocm') && !contains(matrix.compiler, 'nvhpc') && (inputs.target == 'perftests' || inputs.target == 'all' || !inputs.target))
       run: |
         $(pwd)/build/pyutils/driver.py -vv test ${{ inputs.target == 'perftests' && '--perftests-only' || '' }}

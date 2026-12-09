@@ -1,7 +1,20 @@
-# TEMPORARY: manual dispatch only while GitHub Actions is saturated. Revert this file to restore automatic runs.
 name: CMake-config
 
 on:
+  push:
+    branches: [ master ]
+    paths:
+      - CMakeLists.txt
+      - cmake/**
+      - '**/CMakeLists.txt'
+      - .github/workflows/cmake-configure.yml
+  pull_request:
+    branches: [ master ]
+    paths:
+      - CMakeLists.txt
+      - cmake/**
+      - '**/CMakeLists.txt'
+      - .github/workflows/cmake-configure.yml
   workflow_dispatch:
     inputs:
       pr:
@@ -24,10 +37,10 @@ on:
         description: JSON list of ROCm versions ('[]' skips the job)
         default: '["rocm-6.2.2"]'
 
-run-name: "CMake-config PR #${{ inputs.pr }} clang=${{ inputs.clang }} clang_cuda=${{ inputs.clang_cuda }} gcc=${{ inputs.gcc }} gcc_nvcc=${{ inputs.gcc_nvcc }} hip=${{ inputs.hip }}"
+run-name: "${{ github.event_name == 'workflow_dispatch' && format('CMake-config PR #{0} clang={1} clang_cuda={2} gcc={3} gcc_nvcc={4} hip={5}', inputs.pr, inputs.clang, inputs.clang_cuda, inputs.gcc, inputs.gcc_nvcc, inputs.hip) || '' }}"
 
 concurrency:
-  group: ${{ github.workflow }}-pr-${{ inputs.pr }}
+  group: ${{ github.workflow }}-${{ github.event_name == 'push' && github.sha || inputs.pr || github.event.pull_request.number }}
   cancel-in-progress: true
 
 permissions:
@@ -40,12 +53,12 @@ jobs:
     container: ghcr.io/gridtools/gridtools-base:clang-${{ matrix.version }}
     strategy:
         matrix:
-            version: ${{ fromJSON(inputs.clang) }}
+            version: ${{ fromJSON(inputs.clang || '["17", "18", "19", "20", "21", "22", "23"]') }}
             cuda-mode: [AUTO, Clang-CUDA, NVCC-CUDA]
     steps:
     - uses: actions/checkout@v7
       with:
-        ref: refs/pull/${{ inputs.pr }}/merge
+        ref: ${{ inputs.pr && format('refs/pull/{0}/merge', inputs.pr) || '' }}
         persist-credentials: false
     - name: CMake version
       run: |
@@ -73,12 +86,12 @@ jobs:
     container: ghcr.io/gridtools/gridtools-base:clang-${{ matrix.toolchain.clang_version }}-cuda-${{ matrix.toolchain.cuda_version }}
     strategy:
         matrix:
-            toolchain: ${{ fromJSON(inputs.clang_cuda) }}
+            toolchain: '${{ fromJSON(inputs.clang_cuda || ''[{"clang_version": "17", "cuda_version": "12.5"}, {"clang_version": "22", "cuda_version": "13.5"}]'') }}'
             cuda-mode: [AUTO, Clang-CUDA, NVCC-CUDA]
     steps:
     - uses: actions/checkout@v7
       with:
-        ref: refs/pull/${{ inputs.pr }}/merge
+        ref: ${{ inputs.pr && format('refs/pull/{0}/merge', inputs.pr) || '' }}
         persist-credentials: false
     - name: CMake version
       run: |
@@ -98,11 +111,11 @@ jobs:
     container: ghcr.io/gridtools/gridtools-base:gcc-${{ matrix.version }}
     strategy:
         matrix:
-            version: ${{ fromJSON(inputs.gcc) }}
+            version: ${{ fromJSON(inputs.gcc || '["11", "12", "13", "14", "15"]') }}
     steps:
     - uses: actions/checkout@v7
       with:
-        ref: refs/pull/${{ inputs.pr }}/merge
+        ref: ${{ inputs.pr && format('refs/pull/{0}/merge', inputs.pr) || '' }}
         persist-credentials: false
     - name: CMake version
       run: |
@@ -120,11 +133,11 @@ jobs:
     container: ghcr.io/gridtools/gridtools-base:gcc-${{ matrix.gcc_version }}-cuda-${{ matrix.cuda_version }}
     strategy:
         matrix:
-            include: ${{ fromJSON(inputs.gcc_nvcc) }}
+            include: '${{ fromJSON(inputs.gcc_nvcc || ''[{"gcc_version": "12", "cuda_version": "12.5"}, {"gcc_version": "13", "cuda_version": "12.5"}, {"gcc_version": "15", "cuda_version": "13.3"}, {"gcc_version": "15", "cuda_version": "13.5"}]'') }}'
     steps:
     - uses: actions/checkout@v7
       with:
-        ref: refs/pull/${{ inputs.pr }}/merge
+        ref: ${{ inputs.pr && format('refs/pull/{0}/merge', inputs.pr) || '' }}
         persist-credentials: false
     - name: CMake version
       run: |
@@ -142,12 +155,12 @@ jobs:
     container: ghcr.io/gridtools/gridtools-base:base-${{ matrix.rocm_version }}
     strategy:
         matrix:
-            rocm_version: ${{ fromJSON(inputs.hip) }}
+            rocm_version: ${{ fromJSON(inputs.hip || '["rocm-6.2.2"]') }}
             cuda-mode: [AUTO, HIP]
     steps:
     - uses: actions/checkout@v7
       with:
-        ref: refs/pull/${{ inputs.pr }}/merge
+        ref: ${{ inputs.pr && format('refs/pull/{0}/merge', inputs.pr) || '' }}
         persist-credentials: false
     - name: CMake version
       run: |
