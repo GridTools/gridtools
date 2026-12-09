@@ -2,9 +2,9 @@ name: CI
 
 on:
   push:
-    branches: [ master ]
+    branches: [ main ]
   pull_request:
-    branches: [ master ]
+    branches: [ main ]
   workflow_dispatch:
     inputs:
       pr:
@@ -38,7 +38,7 @@ jobs:
     strategy:
         fail-fast: false
         matrix:
-            # pull requests: oldest and newest of each toolchain; push to master: everything
+            # pull requests: oldest and newest of each toolchain; push to main: everything
             compiler: ${{ fromJSON(inputs.compilers || (github.event_name == 'pull_request' && '["gcc-11", "gcc-15", "clang-17", "clang-23", "gcc-12-cuda-12.5", "gcc-15-cuda-13.5", "clang-22-cuda-13.5", "base-rocm-6.2.2", "nvhpc-26.11"]' || '["gcc-11", "gcc-12", "gcc-13", "gcc-14", "gcc-15", "clang-17", "clang-18", "clang-19", "clang-20", "clang-21", "clang-22", "clang-23", "gcc-12-cuda-12.5", "gcc-13-cuda-12.5", "gcc-15-cuda-13.3", "gcc-15-cuda-13.5", "clang-17-cuda-12.5", "clang-22-cuda-13.5", "base-rocm-6.2.2", "nvhpc-24.11", "nvhpc-26.11"]')) }}
             build_type: ${{ fromJSON(inputs.build_types || '["debug", "release"]') }}
             exclude:
