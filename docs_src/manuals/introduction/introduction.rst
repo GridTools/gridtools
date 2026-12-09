@@ -205,7 +205,7 @@ allows to compile the same *.cpp* file for both CUDA and host, without having to
 AMD GPU Support
 ^^^^^^^^^^^^^^^
 
-Further, |GT| can also be compiled for AMD GPUs using AMD’s HIP. To compile |GT| you need the Clang-based HIP compiler which is available with ROCm 3.5 and later.
+Further, |GT| can also be compiled for AMD GPUs using AMD’s HIP. To compile |GT| you need the Clang-based HIP compiler which is available with ROCm 6.2 and later.
 
 
 ------------
