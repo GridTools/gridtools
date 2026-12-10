@@ -37,18 +37,18 @@ namespace gridtools::fn::backend {
             }
         };
 
+        auto as_synthetic(int x[5][7][3]) {
+            return sid::synthetic()
+                .set<property::origin>(sid::host_device::simple_ptr_holder(&x[0][0][0]))
+                .set<property::strides>(tuple(21_c, 3_c, 1_c));
+        }
+
         TEST(backend_naive, apply_column_stage) {
             int in[5][7][3], out[5][7][3] = {};
             for (int i = 0; i < 5; ++i)
                 for (int j = 0; j < 7; ++j)
                     for (int k = 0; k < 3; ++k)
                         in[i][j][k] = 21 * i + 3 * j + k;
-
-            auto as_synthetic = [](int x[5][7][3]) {
-                return sid::synthetic()
-                    .set<property::origin>(sid::host_device::simple_ptr_holder(&x[0][0][0]))
-                    .set<property::strides>(tuple(21_c, 3_c, 1_c));
-            };
 
             auto composite = sid::composite::keys<int_t<0>, int_t<1>>::make_values(as_synthetic(out), as_synthetic(in));
 
@@ -67,6 +67,44 @@ namespace gridtools::fn::backend {
                     }
                 }
         }
+
+        template <class Dir>
+        struct sum_scan_with_prologue : Dir {
+            static GT_FUNCTION constexpr auto prologue() {
+                return tuple(scan_pass([](auto acc, auto const &iter) { return acc + 2 * *iter; }));
+            }
+            static GT_FUNCTION constexpr auto body() {
+                return scan_pass([](auto acc, auto const &iter) { return acc + *iter; });
+            }
+        };
+
+        template <class Dir>
+        void check_empty_vertical() {
+            int in[5][7][3], out[5][7][3];
+            for (int i = 0; i < 5; ++i)
+                for (int j = 0; j < 7; ++j)
+                    for (int k = 0; k < 3; ++k) {
+                        in[i][j][k] = 21 * i + 3 * j + k;
+                        out[i][j][k] = -1;
+                    }
+
+            auto composite = sid::composite::keys<int_t<0>, int_t<1>>::make_values(as_synthetic(out), as_synthetic(in));
+
+            auto sizes = hymap::keys<int_t<0>, int_t<1>, int_t<2>>::make_values(5, 0, 3);
+
+            column_stage<int_t<1>, sum_scan_with_prologue<Dir>, 0, 1> cs;
+
+            apply_column_stage(naive(), sizes, cs, make_iterator_mock(), composite, int_t<1>(), 42);
+
+            for (int i = 0; i < 5; ++i)
+                for (int j = 0; j < 7; ++j)
+                    for (int k = 0; k < 3; ++k)
+                        EXPECT_EQ(out[i][j][k], -1);
+        }
+
+        TEST(backend_naive, apply_column_stage_empty_vertical_fwd) { check_empty_vertical<fwd>(); }
+
+        TEST(backend_naive, apply_column_stage_empty_vertical_bwd) { check_empty_vertical<bwd>(); }
 
         TEST(backend_naive, global_tmp) {
             auto alloc = tmp_allocator(naive());
