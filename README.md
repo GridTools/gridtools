@@ -1,8 +1,8 @@
 <a href="https://GridTools.github.io/gridtools"><img src="https://raw.githubusercontent.com/GridTools/gridtools/gh-pages/v1.0/_static/logo.svg"/></a>
 <br/><br/>
 <a target="_blank" href="https://opensource.org/licenses/BSD-3-Clause">![License: BSD][BSD.License]</a>
-![](https://github.com/GridTools/gridtools/workflows/CI/badge.svg?branch=master)
-![](https://github.com/GridTools/gridtools/workflows/CMake-config/badge.svg?branch=master)
+![](https://github.com/GridTools/gridtools/workflows/CI/badge.svg?branch=main)
+![](https://github.com/GridTools/gridtools/workflows/CMake-config/badge.svg?branch=main)
 <a target="_blank" href="https://join.slack.com/t/gridtools/shared_invite/zt-1mceuj747-59swuowC3MKAuCFyNAnc1g"><img src="https://img.shields.io/badge/slack-join-orange?logo=slack"></a>
 [![Gitpod Ready-to-Code](https://img.shields.io/badge/Gitpod-Ready--to--Code-blue?logo=gitpod)](https://gitpod.io/#https://github.com/GridTools/gridtools) 
 
