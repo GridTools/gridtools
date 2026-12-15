@@ -82,9 +82,11 @@ namespace gridtools::fn::backend {
             Composite &&composite,
             Vertical,
             Seed seed) {
+            auto v_size = at_key<Vertical>(sizes);
+            if (v_size == 0)
+                return;
             auto ptr = sid::get_origin(std::forward<Composite>(composite))();
             auto strides = sid::get_strides(std::forward<Composite>(composite));
-            auto v_size = at_key<Vertical>(sizes);
             make_parallel_loops(ThreadPool(), hymap::canonicalize_and_remove_key<Vertical>(sizes))(
                 [v_size = std::move(v_size), make_iterator = make_iterator(), seed = std::move(seed)](auto ptr,
                     auto const &strides) { ColumnStage()(seed, v_size, make_iterator, std::move(ptr), strides); })(
