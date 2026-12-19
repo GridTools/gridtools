@@ -56,11 +56,15 @@ namespace gridtools::fn::sid_neighbor_table {
 
         template <class IndexDimension, class NeighborDimension, std::size_t MaxNumNeighbors, class Sid>
         auto as_neighbor_table(Sid &&sid) {
-
-            static_assert(gridtools::tuple_util::size<decltype(sid::get_strides(std::declval<Sid>()))>::value == 2,
+            using strides_t = std::decay_t<decltype(sid::get_strides(std::declval<Sid>()))>;
+            static_assert(gridtools::tuple_util::size<strides_t>::value == 2,
                 "Neighbor tables must have exactly two dimensions: the index dimension and the neighbor dimension");
             static_assert(!std::is_same_v<IndexDimension, NeighborDimension>,
                 "The index dimension and the neighbor dimension must be different.");
+            static_assert(has_key<strides_t, IndexDimension>::value,
+                "The index dimension is not a dimension of the sid. Use sid::rename_dimensions to name it.");
+            static_assert(has_key<strides_t, NeighborDimension>::value,
+                "The neighbor dimension is not a dimension of the sid. Use sid::rename_dimensions to name it.");
 
             decltype(auto) const_sid = sid::as_const(std::forward<Sid>(sid));
             const auto origin = sid::get_origin(const_sid);

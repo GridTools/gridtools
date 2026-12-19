@@ -9,6 +9,7 @@
  */
 
 #include <gridtools/fn/sid_neighbor_table.hpp>
+#include <gridtools/sid/rename_dimensions.hpp>
 
 #include <array>
 #include <cstddef>
@@ -21,14 +22,15 @@ namespace gridtools::fn {
 
         using sid_neighbor_table::as_neighbor_table;
 
-        using edge_dim_t = integral_constant<int_t, 0>;
-        using edge_to_cell_dim_t = integral_constant<int_t, 1>;
+        struct edge_dim_t {};
+        struct edge_to_cell_dim_t {};
 
         TEST(sid_neighbor_table, correctness) {
             constexpr std::size_t num_elements = 3;
             constexpr std::size_t num_neighbors = 2;
             const int contents[num_elements][num_neighbors] = {{0, 1}, {10, 11}, {20, 21}};
-            const auto table = as_neighbor_table<edge_dim_t, edge_to_cell_dim_t, num_neighbors>(contents);
+            const auto table = as_neighbor_table<edge_dim_t, edge_to_cell_dim_t, num_neighbors>(
+                sid::rename_numbered_dimensions<edge_dim_t, edge_to_cell_dim_t>(contents));
 
             auto [n00, n01] = neighbor_table::neighbors(table, 0);
             auto [n10, n11] = neighbor_table::neighbors(table, 1);
